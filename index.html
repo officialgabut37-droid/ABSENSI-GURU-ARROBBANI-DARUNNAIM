@@ -1,1 +1,318 @@
-hello word
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Guru - ARROBBANI DARUNNA'IM</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; }
+        h1, h2, h3 { color: #333; text-align: center; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        label { display: block; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        button { width: 100%; padding: 10px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #45a049; }
+        .hidden { display: none; }
+        #absensi-list, #guru-list { margin-top: 20px; }
+        .entry { padding: 10px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; flex-wrap: wrap; }
+        .entry span { flex: 1; }
+        .error { color: red; font-size: 12px; }
+        .link { color: blue; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Absensi Guru ARROBBANI DARUNNA'IM</h1>
+    
+    <!-- Login Section -->
+    <div id="login-section" class="container">
+        <h2>Login</h2>
+        <label for="username">Username:</label>
+        <input type="text" id="username" required>
+        <label for="password">Password:</label>
+        <input type="password" id="password" required>
+        <button onclick="login()">Login</button>
+        <p class="error" id="login-error"></p>
+        <p><small> </small></p>
+        <p><span class="link" onclick="showResetForm()">Lupa Password?</span></p>
+        
+        <!-- Reset Password Form (Hidden by default) -->
+        <div id="reset-section" class="hidden">
+            <h3>Reset Password</h3>
+            <label for="reset-username">Username:</label>
+            <input type="text" id="reset-username" required>
+            <label for="reset-old-password">Password Baru(Opsional untuk Admin):</label>
+            <input type="password" id="reset-old-password">
+            <label for="reset-new-password">Password Baru:</label>
+            <input type="password" id="reset-new-password" required>
+            <button onclick="resetPassword()">Reset Password</button>
+            <p class="error" id="reset-error"></p>
+            <p><span class="link" onclick="hideResetForm()">Kembali ke Login</span></p>
+        </div>
+    </div>
+    
+    <!-- Guru Section (Hidden by default) -->
+    <div id="guru-section" class="container hidden">
+        <h2>Absensi Anda - <span id="guru-nama"></span></h2>
+        <form id="guru-form">
+            <label for="tanggal-guru">Tanggal:</label>
+            <input type="date" id="tanggal-guru" required>
+            
+            <label for="status-guru">Status:</label>
+            <select id="status-guru" required>
+                <option value="">Pilih Status</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Tidak Hadir">Tidak Hadir</option>
+                <option value="Sakit">Sakit</option>
+                <option value="Izin">Izin</option>
+            </select>
+            
+            <label for="jumlah-jam-guru">Jumlah Jam Pelajaran (1-10 jam):</label>
+            <select id="jumlah-jam-guru" required>
+                <option value="">Pilih Jumlah Jam</option>
+                <option value="1">1 Jam</option>
+                <option value="2">2 Jam</option>
+                <option value="3">3 Jam</option>
+                <option value="4">4 Jam</option>
+                <option value="5">5 Jam</option>
+                <option value="6">6 Jam</option>
+                <option value="7">7 Jam</option>
+                <option value="8">8 Jam</option>
+                <option value="9">9 Jam</option>
+                <option value="10">10 Jam</option>
+            </select>
+            
+            <button type="submit">Simpan Absensi</button>
+        </form>
+        
+        <div id="guru-list">
+            <h3>Daftar Absensi Anda</h3>
+            <div id="guru-list-content"></div>
+        </div>
+        
+        <button onclick="logout()">Logout</button>
+    </div>
+    
+    <!-- Admin Section (Hidden by default) -->
+    <div id="admin-section" class="container hidden">
+        <h2>Panel Admin - Kelola Semua Absensi dan Guru</h2>
+        
+        <!-- Form Tambah Guru -->
+        <h3>Tambah Guru Baru</h3>
+        <form id="tambah-guru-form">
+            <label for="new-username">Username:</label>
+            <input type="text" id="new-username" required>
+            <label for="new-password">Password:</label>
+            <input type="password" id="new-password" required>
+            <label for="new-nama">Nama Guru:</label>
+            <input type="text" id="new-nama" required>
+            <button type="submit">Tambah Guru</button>
+        </form>
+        <p class="error" id="tambah-error"></p>
+        
+        <!-- Daftar Guru -->
+        <h3>Daftar Guru</h3>
+        <div id="guru-daftar"></div>
+        
+        <!-- Daftar Absensi -->
+        <div id="absensi-list">
+            <h3>Daftar Semua Absensi</h3>
+            <button onclick="exportCSV()">Ekspor ke CSV</button>
+            <div id="list"></div>
+        </div>
+        
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        const loginSection = document.getElementById('login-section');
+        const resetSection = document.getElementById('reset-section');
+        const guruSection = document.getElementById('guru-section');
+        const adminSection = document.getElementById('admin-section');
+        const guruForm = document.getElementById('guru-form');
+        const tambahGuruForm = document.getElementById('tambah-guru-form');
+        const guruList = document.getElementById('guru-list-content');
+        const guruDaftar = document.getElementById('guru-daftar');
+        const list = document.getElementById('list');
+        const loginError = document.getElementById('login-error');
+        const resetError = document.getElementById('reset-error');
+        const tambahError = document.getElementById('tambah-error');
+        const guruNama = document.getElementById('guru-nama');
+        
+        // Load users dari localStorage (default hardcode jika belum ada)
+        let users = JSON.parse(localStorage.getItem('users')) || [
+            { username: 'admin', password: 'admin123', role: 'admin', nama: 'Admin' },
+            { username: 'guru1', password: 'guru123', role: 'guru', nama: 'Guru A' },
+            { username: 'guru2', password: 'guru123', role: 'guru', nama: 'Guru B' }
+        ];
+        localStorage.setItem('users', JSON.stringify(users));
+        
+        let absensiData = JSON.parse(localStorage.getItem('absensi')) || [];
+        let currentUser = null;
+        
+        function showResetForm() {
+            resetSection.classList.remove('hidden');
+        }
+        
+        function hideResetForm() {
+            resetSection.classList.add('hidden');
+            resetError.textContent = '';
+            document.getElementById('reset-username').value = '';
+            document.getElementById('reset-old-password').value = '';
+            document.getElementById('reset-new-password').value = '';
+        }
+        
+        function resetPassword() {
+            const username = document.getElementById('reset-username').value;
+            const oldPassword = document.getElementById('reset-old-password').value;
+            const newPassword = document.getElementById('reset-new-password').value;
+            
+            const userIndex = users.findIndex(u => u.username === username);
+            if (userIndex === -1) {
+                resetError.textContent = 'Username tidak ditemukan!';
+                return;
+            }
+            
+            const user = users[userIndex];
+            // Admin bisa reset tanpa password lama; guru harus konfirmasi password lama
+            if (user.role === 'guru' && oldPassword !== user.password) {
+                resetError.textContent = 'Password lama salah!';
+                return;
+            }
+            
+            users[userIndex].password = newPassword;
+            localStorage.setItem('users', JSON.stringify(users));
+            resetError.textContent = 'Password berhasil direset!';
+            setTimeout(() => hideResetForm(), 2000);
+        }
+        
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                currentUser = user;
+                loginSection.classList.add('hidden');
+                if (user.role === 'guru') {
+                    guruSection.classList.remove('hidden');
+                    guruNama.textContent = user.nama;
+                    updateGuruList();
+                } else if (user.role === 'admin') {
+                    adminSection.classList.remove('hidden');
+                    updateGuruDaftar();
+                    updateList();
+                }
+            } else {
+                loginError.textContent = 'Username atau password salah!';
+            }
+        }
+        
+        function logout() {
+            currentUser = null;
+            guruSection.classList.add('hidden');
+            adminSection.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            loginError.textContent = '';
+            tambahError.textContent = '';
+        }
+        
+        tambahGuruForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const newUsername = document.getElementById('new-username').value;
+            const newPassword = document.getElementById('new-password').value;
+            const newNama = document.getElementById('new-nama').value;
+            
+            // Validasi username unik
+            if (users.find(u => u.username === newUsername)) {
+                tambahError.textContent = 'Username sudah ada!';
+                return;
+            }
+            
+            const newUser = { username: newUsername, password: newPassword, role: 'guru', nama: newNama };
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            updateGuruDaftar();
+            tambahGuruForm.reset();
+            tambahError.textContent = '';
+        });
+        
+        function updateGuruDaftar() {
+            guruDaftar.innerHTML = '';
+            const guruUsers = users.filter(u => u.role === 'guru');
+            guruUsers.forEach((user, index) => {
+                const div = document.createElement('div');
+                div.className = 'entry';
+                div.innerHTML = `<span><strong>${user.nama}</strong> - Username: ${user.username}</span>
+                    <button onclick="hapusGuru(${index})">Hapus</button>`;
+                guruDaftar.appendChild(div);
+            });
+        }
+        
+        function hapusGuru(index) {
+            const guruUsers = users.filter(u => u.role === 'guru');
+            const userToDelete = guruUsers[index];
+            users = users.filter(u => u.username !== userToDelete.username);
+            localStorage.setItem('users', JSON.stringify(users));
+            updateGuruDaftar();
+        }
+        
+        guruForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'guru') return;
+            const tanggal = document.getElementById('tanggal-guru').value;
+            const status = document.getElementById('status-guru').value;
+            const jumlahJam = document.getElementById('jumlah-jam-guru').value;
+            const totalJam = parseFloat(jumlahJam);
+            
+            const entry = { nama: currentUser.nama, tanggal, status, jumlahJam, totalJam, username: currentUser.username };
+            absensiData.push(entry);
+            localStorage.setItem('absensi', JSON.stringify(absensiData));
+            updateGuruList();
+            guruForm.reset();
+        });
+        
+        function updateGuruList() {
+            guruList.innerHTML = '';
+            const userData = absensiData.filter(entry => entry.username === currentUser.username);
+            userData.forEach((entry, index) => {
+                const div = document.createElement('div');
+                div.className = 'entry';
+                div.innerHTML = `<span><strong>${entry.nama}</strong> - ${entry.tanggal} - ${entry.status} - Jumlah Jam: ${entry.jumlahJam} (Total: ${entry.totalJam} jam pelajaran)</span>`;
+                guruList.appendChild(div);
+            });
+        }
+        
+        function updateList() {
+            list.innerHTML = '';
+            absensiData.forEach((entry, index) => {
+                const div = document.createElement('div');
+                div.className = 'entry';
+                div.innerHTML = `<span><strong>${entry.nama}</strong> - ${entry.tanggal} - ${entry.status} - Jumlah Jam: ${entry.jumlahJam} (Total: ${entry.totalJam} jam pelajaran)</span>
+                    <button onclick="hapus(${index})">Hapus</button>`;
+                list.appendChild(div);
+            });
+        }
+        
+        function hapus(index) {
+            absensiData.splice(index, 1);
+            localStorage.setItem('absensi', JSON.stringify(absensiData));
+            updateList();
+        }
+        
+        function exportCSV() {
+            let csv = 'Nama,Tanggal,Status,Jumlah Jam,Total Jam Pelajaran\n';
+            absensiData.forEach(entry => {
+                csv += `${entry.nama},${entry.tanggal},${entry.status},${entry.jumlahJam},${entry.totalJam}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'absensi_guru.csv';
+            a.click();
+        }
+    </script>
+</body>
+</html>
