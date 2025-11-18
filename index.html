@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Absensi Guru - ARROBBANI DARUNNA'IM</title>
+    <title>Absensi Guru - Satu Admin + Mobile-Friendly</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f4; }
         h1, h2, h3 { color: #333; text-align: center; }
         .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
         label { display: block; margin-bottom: 5px; }
-        input, select { width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        input, select { width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
         button { width: 100%; padding: 10px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
         button:hover { background-color: #45a049; }
         .hidden { display: none; }
@@ -18,10 +18,20 @@
         .entry span { flex: 1; }
         .error { color: red; font-size: 12px; }
         .link { color: blue; cursor: pointer; text-decoration: underline; }
+        
+        /* Responsif untuk handphone */
+        @media (max-width: 768px) {
+            body { margin: 10px; }
+            .container { max-width: 100%; padding: 15px; }
+            h1 { font-size: 1.5em; }
+            h2, h3 { font-size: 1.2em; }
+            .entry { flex-direction: column; text-align: left; }
+            button { font-size: 16px; /* Mencegah zoom di iOS */ }
+        }
     </style>
 </head>
 <body>
-    <h1>Absensi Guru ARROBBANI DARUNNA'IM</h1>
+    <h1>Website Absensi Guru (Satu Admin + Mobile-Friendly)</h1>
     
     <!-- Login Section -->
     <div id="login-section" class="container">
@@ -32,7 +42,7 @@
         <input type="password" id="password" required>
         <button onclick="login()">Login</button>
         <p class="error" id="login-error"></p>
-        <p><small> </small></p>
+        <p><small>Demo Admin: admin/admin123</small></p>
         <p><span class="link" onclick="showResetForm()">Lupa Password?</span></p>
         
         <!-- Reset Password Form (Hidden by default) -->
@@ -40,8 +50,8 @@
             <h3>Reset Password</h3>
             <label for="reset-username">Username:</label>
             <input type="text" id="reset-username" required>
-            <label for="reset-old-password">Password Baru(Opsional untuk Admin):</label>
-            <input type="password" id="reset-old-password">
+            <label for="reset-old-password">Password Lama:</label>
+            <input type="password" id="reset-old-password" required>
             <label for="reset-new-password">Password Baru:</label>
             <input type="password" id="reset-new-password" required>
             <button onclick="resetPassword()">Reset Password</button>
@@ -138,11 +148,9 @@
         const tambahError = document.getElementById('tambah-error');
         const guruNama = document.getElementById('guru-nama');
         
-        // Load users dari localStorage (default hardcode jika belum ada)
+        // Load users dari localStorage (hanya admin default jika belum ada)
         let users = JSON.parse(localStorage.getItem('users')) || [
-            { username: 'admin', password: 'admin123', role: 'admin', nama: 'Admin' },
-            { username: 'guru1', password: 'guru123', role: 'guru', nama: 'Guru A' },
-            { username: 'guru2', password: 'guru123', role: 'guru', nama: 'Guru B' }
+            { username: 'admin', password: 'admin123', role: 'admin', nama: 'Admin' }
         ];
         localStorage.setItem('users', JSON.stringify(users));
         
@@ -173,8 +181,7 @@
             }
             
             const user = users[userIndex];
-            // Admin bisa reset tanpa password lama; guru harus konfirmasi password lama
-            if (user.role === 'guru' && oldPassword !== user.password) {
+            if (oldPassword !== user.password) {
                 resetError.textContent = 'Password lama salah!';
                 return;
             }
